@@ -8,6 +8,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Preview
 fun App() {
     MaterialTheme {
-        GalleryNavHost()
+        dev.lkey.gallery.ui.components.AnimatedGradientBackground {
+            GalleryNavHost()
+        }
     }
 }
