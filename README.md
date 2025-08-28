@@ -12,14 +12,14 @@ API источники:
 - Фильтр по типу: [`https://bored-api.appbrewery.com/filter?type=education`](https://bored-api.appbrewery.com/filter?type=education)
 
 ## Архитектура
-- Общие модели и репозиторий в `composeApp/src/commonMain/kotlin/dev/lkey/gallery/data/`
-  - `ActivityItem` — модель ответа API
-  - `BoredApi` — HTTP клиент на Ktor
-  - `ActivityRepository` — бизнес‑логика загрузки
-- Навигация без сторонних библиотек: `GalleryNavHost` в `ui/Nav.kt`
-- Экраны:
-  - `HomeScreen` — список, строка поиска, кнопка «Добавить случайную»
-  - `DetailScreen` — подробности активности
+- Clean Architecture слои:
+  - Data: `data/` — модели, `BoredApi`, `SerpApiClient`, `ActivityRepository`
+  - Domain: `domain/` — use cases (`GetActivitiesUseCase`, `GetActivityDetailUseCase`, `AddRandomActivityUseCase`)
+  - Presentation: `presentation/` — MVI ViewModel'ы (`HomeViewModel`, `DetailViewModel`)
+- DI: `di/Di.kt` — модуль Koin, инициализация в `App()`
+- Навигация: `ui/Nav.kt` (простая state‑навигация)
+- UI экраны: `ui/screens/HomeScreen.kt`, `ui/screens/DetailScreen.kt`
+- Компоненты: `ui/components/ActivityImage.kt`
 
 ## Сборка и запуск
 - Android: запустите `MainActivity`
@@ -28,6 +28,14 @@ API источники:
 - Web (WASM): задача Gradle `:composeApp:wasmJsBrowserDevelopmentRun`
 
 Зависимости: Ktor client, kotlinx-serialization, Compose Material3.
+
+### Добавленные технологии
+- Koin (DI): модуль и инициализация Koin, внедрение репозитория и use case'ов во ViewModel'и
+- MVI: `onEvent` в `HomeViewModel` и `DetailViewModel`, экраны отправляют события и подписываются на `state`
+- Met Museum Collection API (без ключа): поиск и загрузка CC0‑изображений произведений искусства, отображение через `ActivityImage`
+- Coil 3: загрузка изображений на всех платформах
+- BackHandler: multiplatform expect/actual, используется на `DetailScreen`
+- Scaffold + innerPadding: добавлен во все экраны
 
 ## Заметки по UI
 - Используется Material3 и простой стэк‑навигации на состоянии

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,29 +18,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import dev.lkey.gallery.data.ActivityItem
-import dev.lkey.gallery.data.ActivityRepository
+import dev.lkey.gallery.presentation.DetailEvent
+import dev.lkey.gallery.presentation.DetailViewModel
+import org.koin.compose.koinInject
+import dev.lkey.gallery.ui.components.ActivityImage
+import dev.lkey.gallery.ui.util.BackHandler
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(key: String, onBack: () -> Unit, repo: ActivityRepository = remember { ActivityRepository() }) {
-    var item by remember { mutableStateOf<ActivityItem?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+fun DetailScreen(key: String, onBack: () -> Unit, vm: DetailViewModel = koinInject()) {
+    val state by vm.state.collectAsState()
+    LaunchedEffect(key) { vm.onEvent(DetailEvent.Load(key)) }
 
-    LaunchedEffect(key) {
-        try {
-            item = repo.getDetail(key)
-        } catch (t: Throwable) {
-            error = t.message
-        }
-    }
-
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Button(onClick = onBack) { Text("Назад") }
-        Spacer(Modifier.height(12.dp))
-        when {
-            error != null -> Text("Ошибка: ${error}", color = MaterialTheme.colorScheme.error)
-            item == null -> Text("Загрузка...")
-            else -> ActivityDetailContent(item!!)
+    Scaffold { innerPadding ->
+        Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+            BackHandler { onBack() }
+            Row { Button(onClick = onBack) { Text("Назад") } }
+            Spacer(Modifier.height(12.dp))
+            when {
+                state.error != null -> Text("Ошибка: ${state.error}", color = MaterialTheme.colorScheme.error)
+                state.item == null -> CircularProgressIndicator()
+                else -> {
+                    ActivityImage(
+                        query = state.item!!.activity,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    ActivityDetailContent(state.item!!)
+                }
+            }
         }
     }
 }
